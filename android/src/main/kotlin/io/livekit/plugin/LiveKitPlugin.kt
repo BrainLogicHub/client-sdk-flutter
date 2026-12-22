@@ -92,7 +92,7 @@ class LiveKitPlugin : FlutterPlugin, MethodCallHandler {
 
     // Check if visualizer already exists
     if (processors.visualizers[visualizerId] != null) {
-      result.success(null)
+      result.success(true)
       return
     }
 
@@ -106,7 +106,7 @@ class LiveKitPlugin : FlutterPlugin, MethodCallHandler {
     )
 
     processors.visualizers[visualizerId] = visualizer
-    result.success(null)
+    result.success(true)
   }
 
   private fun handleStopVisualizer(@NonNull call: MethodCall, @NonNull result: Result) {
@@ -132,8 +132,16 @@ class LiveKitPlugin : FlutterPlugin, MethodCallHandler {
    * Get or create AudioProcessors for a given trackId
    */
   private fun getAudioProcessors(trackId: String): AudioProcessors? {
-    // Return existing if found
-    audioProcessors[trackId]?.let { return it }
+    audioProcessors[trackId]?.let { existing ->
+      if (!existing.isTrackDisposed) return existing
+      // A full reconnect disposes the track, but its replacement keeps the same id.
+      audioProcessors.remove(trackId)
+      try {
+        existing.cleanup()
+      } catch (error: Exception) {
+        Log.w(TAG, "Failed to clean up the disposed track $trackId", error)
+      }
+    }
 
     // Create new AudioProcessors for this track
     var audioTrack: LKAudioTrack? = null

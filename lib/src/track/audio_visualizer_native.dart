@@ -30,13 +30,17 @@ class AudioVisualizerNative extends AudioVisualizer {
       return;
     }
 
-    await Native.startVisualizer(
+    final started = await Native.startVisualizer(
       mediaStreamTrack.id!,
       isCentered: visualizerOptions.centeredBands,
       barCount: visualizerOptions.barCount,
       visualizerId: visualizerId,
       smoothTransition: visualizerOptions.smoothTransition,
     );
+    // The native side registers the event channel, so without it listen and cancel throw MissingPluginException.
+    if (!started) {
+      throw StateError('Failed to start the native visualizer for track ${mediaStreamTrack.id}');
+    }
 
     _eventChannel = EventChannel('io.livekit.audio.visualizer/eventChannel-${mediaStreamTrack.id}-$visualizerId');
     _streamSubscription = _eventChannel?.receiveBroadcastStream().listen((event) {

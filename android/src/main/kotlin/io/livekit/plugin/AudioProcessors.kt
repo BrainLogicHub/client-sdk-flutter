@@ -26,6 +26,15 @@ class AudioProcessors(
   val renderers = mutableMapOf<String, AudioRenderer>()
   val visualizers = mutableMapOf<String, Visualizer>()
 
+  /** WebRTC offers no disposed check: reading the id of a disposed track throws instead. */
+  val isTrackDisposed: Boolean
+    get() = try {
+      track.id()
+      false
+    } catch (_: IllegalStateException) {
+      true
+    }
+
   /**
    * Clean up all processors and release resources
    */
